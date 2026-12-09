@@ -7,31 +7,75 @@ All 43 learning algorithms are intentionally left as empty exercises.
 
 ## Build (Gentoo)
 
+Install the dependencies:
+
 ```sh
 emerge --ask dev-libs/gmp dev-build/cmake sys-process/time
-cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXPORT_COMPILE_COMMANDS=ON
-cmake --build build --parallel
-ctest --test-dir build --output-on-failure
 ```
 
 GMP is currently the only arithmetic dependency. Add MPFR and FLINT when
 needed, rather than designing a generic arithmetic wrapper up front.
 
+The project uses two CMake presets, defined in `CMakePresets.json` (CMake
+3.21 or newer). Each preset overrides the inherited `CXXFLAGS` and generates
+its own `compile_commands.json`.
+
+### Debug
+
+Use the debug build for development, testing and investigating errors.
+AddressSanitizer and UndefinedBehaviorSanitizer are enabled.
+
+```sh
+cmake --preset debug
+cmake --build --preset debug --parallel
+ctest --preset debug --output-on-failure
+```
+
+The executable is `build/debug/constants`.
+
+### Release
+
+Use the optimised release build for high-precision computations and
+benchmarking. Sanitiser instrumentation is disabled.
+
+```sh
+cmake --preset release
+cmake --build --preset release --parallel
+ctest --preset release --output-on-failure
+```
+
+The executable is `build/release/constants`.
+
+Both builds coexist without affecting the global Gentoo compiler flags.
+
 ## CLI
 
 ```sh
-./build/constants --list
-./build/constants --list sqrt2
-./build/constants sqrt2 gmp_reference 30
-./build/constants sqrt2 gmp_reference 1000000 results/sqrt2.txt
-./build/constants sqrt2 bisection 100
-./build/constants pi chudnovsky 1000000 results/pi.txt
-./scripts/benchmark.sh sqrt2 gmp_reference
-./scripts/benchmark.sh sqrt2 bisection 10 100 1000
+./build/release/constants --list
+./build/release/constants --list sqrt2
+./build/release/constants sqrt2 gmp_reference 30
+./build/release/constants sqrt2 gmp_reference 1000000 results/sqrt2.txt
+./build/debug/constants sqrt2 bisection 100
+./build/release/constants pi chudnovsky 1000000 results/pi.txt
 ```
 
 The GMP reference commands work immediately. Commands for other methods
-deliberately fail until you implement them. Diagnostics go to stderr, digits to stdout or the requested file.
+deliberately fail until you implement them. Diagnostics go to stderr, digits
+to stdout or the requested file.
+
+## Benchmarking
+
+Always use the release build when measuring performance. The benchmark script
+accepts the executable path through the `CONSTANTS_BINARY` environment variable.
+
+```sh
+CONSTANTS_BINARY=./build/release/constants ./scripts/benchmark.sh sqrt2 gmp_reference
+CONSTANTS_BINARY=./build/release/constants ./scripts/benchmark.sh sqrt2 bisection 10 100 1000
+```
+
+Run these commands from the repository root. The default precision progression
+is 100, 1,000, 10,000, 100,000 and 1,000,000 decimal places.
+
 The benchmark reports computation, verification, decimal conversion, output,
 elapsed time and peak RSS. The last two come from GNU time.
 
