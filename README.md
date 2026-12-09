@@ -129,3 +129,42 @@ as you implement algorithms.
 Understand the definition, devise a plan, implement it yourself, establish
 correctness, and benchmark it. Try the elementary algorithm before optimising.
 Start at modest precision; some methods will not scale to one million places.
+
+## GMP reference benchmark
+
+Hardware:
+- AMD Ryzen 9 7950X
+- 128 GiB RAM
+- Gentoo Linux
+- C++23, Release build
+
+Date: 2026-12-08
+
+All results passed exact integer verification.
+Timings are in seconds.
+
+| Decimal places | Computation | Verification | Conversion | Total | Peak RSS |
+|---:|---:|---:|---:|---:|---:|
+| 1000000 | 0.025302 | 0.0126117 | 0.0467047 | 0.08 | 7956 KiB |
+| 10000000 | 0.356524 | 0.171397 | 0.72112 | 1.25 | 44748 KiB |
+| 100000000 | 4.50034 | 2.22692 | 11.8277 | 18.56 | 379528 KiB |
+| 1000000000 | 61.3765 | 29.9547 | 183.651 | 275.06 | 3498624 KiB |
+
+### Reproduce
+
+```sh
+./scripts/benchmark.sh sqrt2 gmp_reference \
+  1000000 \
+  10000000 \
+  100000000 \
+  1000000000
+```
+
+### Observations
+
+- One million decimal places computed in 25 ms.
+- One billion decimal places computed in 61 seconds.
+- Decimal conversion dominates the total execution time.
+- Verification is substantially cheaper than computation.
+- Peak memory consumption remains modest even at one
+  billion decimal places.
